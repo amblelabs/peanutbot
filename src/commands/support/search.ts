@@ -81,7 +81,7 @@ async function printSearchResultsV2(ctx: Ctx, query: string): Promise<string> {
                     format(config.wikisearch.format.page, {
                         num: pageCounter + 1,
                         title: res.content,
-                        url: config.wikisearch.baseUrl + res.url,
+                        url: config.wikisearch.baseUrl + res.url + '?utm_source=peanut-bot',
                     }),
                 );
                 msg.push(format(config.wikisearch.format.breadcrumbs, res.breadcrumbs?.join(" ❯ ")));

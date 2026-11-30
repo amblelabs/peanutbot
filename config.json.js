@@ -299,7 +299,7 @@ and if you can't through Discord, here:
     reply: "GET TIMEOUT FOR SWEARING AT ME >:("
   },
   wikisearch: {
-    baseUrl: "https://wiki.amblelabs.dev?utm_source=peanut-bot",
+    baseUrl: "https://wiki.amblelabs.dev",
     index: "/api/search",
     format: {
       header:

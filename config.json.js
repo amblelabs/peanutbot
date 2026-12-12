@@ -299,8 +299,14 @@ and if you can't through Discord, here:
     reply: "GET TIMEOUT FOR SWEARING AT ME >:("
   },
   wikisearch: {
-    baseUrl: "https://amblelabs.dev/wiki",
-    index: "/api/search",
+    baseUrl: "https://wiki.amblelabs.dev",
+    index: "/search",
+    categories: [
+      { name: "Adventures In Time", value: "ait" },
+      { name: "In Brightest Day", value: "ibd" },
+      { name: "Stargate", value: "stargate" },
+      { name: "K9", value: "k9" },
+    ],
     format: {
       header:
         "## :mag: Searching in <:al_logo:1492686347666980944> [AmbleLabs Wiki](https://amblelabs.dev/wiki/):",

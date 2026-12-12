@@ -8,6 +8,7 @@ import {
   type AnyOrama,
   create,
   load,
+  insertMultiple,
   type TypedDocument,
   type RawData,
 } from "@orama/orama";
@@ -73,6 +74,7 @@ const advancedSchema = {
   breadcrumbs: "string[]",
   tags: "enum[]",
   url: "string",
+  locale: "string",
   embeddings: "vector[512]",
 } as const;
 
@@ -160,7 +162,13 @@ async function searchAdvanced(
     params.term = query;
   }
 
+  const tokenOccurrences = (db.data?.index as any)?.tokenOccurrences;
+  if (!tokenOccurrences || !tokenOccurrences["content"]) {
+    return [];
+  }
+
   const result = await search(db, params);
+  
   const list: SortedResult[] = [];
   for (const item of result.groups ?? []) {
     const pageId = item.values[0] as string;
@@ -230,7 +238,32 @@ type Database = Map<
     type: "simple" | "advanced";
     db: AnyOrama;
   }
->;
+  >;
+
+  async function loadOrRebuild(
+    raw: RawData & { type: "simple" | "advanced" },
+    initOrama: NonNullable<StaticOptions["initOrama"]>,
+    locale?: string,
+  ) {
+    const tokenOccurrences = (raw as any).index?.tokenOccurrences;
+    const hasTokenOccurrences =
+      tokenOccurrences && Object.keys(tokenOccurrences).length > 0;
+  
+    if (hasTokenOccurrences) {
+      const db = await initOrama(locale);
+      load(db, raw);
+      return db;
+    }
+  
+    // Fallback: rebuild index from raw docs using the local @orama/orama version
+    const docs = Object.values((raw as any).docs?.docs ?? {}).filter(Boolean);
+    const schema = raw.type === "simple" ? simpleSchema : advancedSchema;
+    const db = create({ schema, language: locale });
+    if (docs.length > 0) {
+      await insertMultiple(db, docs as any[]);
+    }
+    return db;
+  }
 
 async function loadDB(
   from: string,
@@ -248,31 +281,22 @@ async function loadDB(
   const dbs: Database = new Map();
 
   if (data.type === "i18n") {
-    await Promise.all(
-      Object.entries(data.data).map(async ([k, v]) => {
-        const db = await initOrama(k);
-
-        load(db, v);
-        dbs.set(k, {
-          type: v.type,
-          db,
-        });
-      }),
-    );
-  } else {
-    const db = await initOrama();
-    load(db, data);
-    dbs.set("", {
-      type: data.type,
-      db,
-    });
-  }
+      await Promise.all(
+        Object.entries(data.data).map(async ([k, v]) => {
+          const db = await loadOrRebuild(v, initOrama, k);
+          dbs.set(k, { type: v.type, db });
+        }),
+      );
+    } else {
+      const db = await loadOrRebuild(data, initOrama);
+      dbs.set("", { type: data.type, db });
+    }
 
   return dbs;
 }
 
 function getDBCached(options: StaticOptions) {
-  const { from = "/api/search", initOrama } = options;
+  const { from = "/search", initOrama } = options;
   const cacheKey = from;
   const cached = cache.get(cacheKey);
   if (cached) return cached;
@@ -282,35 +306,64 @@ function getDBCached(options: StaticOptions) {
   return result;
 }
 
-export function oramaStaticClient(options: StaticOptions): SearchClient {
-  const { tag, locale, search } = options;
+export function oramaStaticClient(
+  options: StaticOptions & { categories?: string[] },
+): SearchClient {
+  const {
+    from = "/search",
+    tag,
+    locale,
+    search,
+    categories = ["ait", "ibd", "k9", "sg"],
+  } = options;
 
-  return {
-    async search(query) {
-      const dbs = await getDBCached(options);
-      let db = dbs.get(locale ?? "");
+  const baseFrom = from.replace(/\/+$/, "");
 
-      if (!db) {
-        console.warn(
-          `failed to find search data for "${locale}", available: ${Array.from(dbs.keys())}.`,
-        );
-        db = dbs.values().next().value;
-      }
+  async function searchCategory(query: string, category: string) {
+    const dbs = await getDBCached({
+      ...options,
+      from: `${baseFrom}/${category}`,
+    });
+    const normalizedLocale = locale === "en" ? "" : (locale ?? "");
+    let db =
+      dbs.get(normalizedLocale) ??
+      dbs.get("/") ??
+      dbs.get("") ??
+      dbs.values().next().value;
+    if (!db) {
+      console.warn(
+        `failed to find search data for "${locale}", available: ${Array.from(dbs.keys())}.`,
+      );
+      db = dbs.values().next().value;
+    }
 
-      if (!db) return [];
-      if (db.type === "simple")
-        return searchSimple(
-          db as unknown as Orama<typeof simpleSchema>,
-          query,
-          search as never,
-        );
-
-      return searchAdvanced(
-        db.db as Orama<typeof advancedSchema>,
+    if (!db) return [];
+    if (db.type === "simple")
+      return searchSimple(
+        db.db as Orama<typeof simpleSchema>,
         query,
-        tag,
         search as never,
       );
+
+    return searchAdvanced(
+      db.db as Orama<typeof advancedSchema>,
+      query,
+      tag,
+      search as never,
+    );
+  }
+
+  return {
+    async search(query, category) {
+      if (category) {
+        return searchCategory(query, category);
+      }
+
+      // If no category is specified, search all configured categories in parallel
+      const results = await Promise.all(
+        categories.map((cat) => searchCategory(query, cat).catch(() => [])),
+      );
+      return results.flat();
     },
   };
 }
@@ -339,5 +392,5 @@ export interface HighlightedText<Content = string> {
 }
 
 export interface SearchClient {
-  search: (query: string) => Awaitable<SortedResult[]>;
+  search: (query: string, category?: string) => Awaitable<SortedResult[]>;
 }

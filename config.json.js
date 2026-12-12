@@ -55,7 +55,7 @@ Are you sure you want to ping support?
         "# [Click here to report an ](<https://github.com/amblelabs/ait/issues/new?template=1-bug-report.yaml>)<:al_ait:1393920126645960704>[ AIT bug](<https://github.com/amblelabs/ait/issues/new?template=1-bug-report.yaml>)",
       bugStargate:
         "# [Click here to report a ](<https://github.com/amblelabs/stargate/issues/new?template=1-bug-report.yaml>)<:al_stargate:1504663279421882378>[ Stargate bug](<https://github.com/amblelabs/stargate/issues/new?template=1-bug-report.yaml>)",
-      wiki: "# <:al_logo:1492686347666980944>[ AmbleLabs Wiki](https://amblelabs.dev/wiki/)",
+      wiki: "# <:al_logo:1492686347666980944>[ AmbleLabs Wiki](https://wiki.amblelabs.dev?utm_source=peanut-bot)",
       eta: `
 There's no ETA. All mods (depending on what you mean) will be out when it's out.
 Check the <#1213995158178242631> channel for public WIP posts.
@@ -281,8 +281,13 @@ and if you can't through Discord, here:
       defaultAmount: 50,
       defaultCooldown: 86400,
       roleSalaries: {
-        "1262624821582364703": [500, 60],
-        "1510625457219965029": [5, 86400],
+        "1262624821582364703": [500, 60 *60*12],
+        "1510625457219965029": [15, 60*60*24],
+        "1310728193354895420": [100, 60*60*24],
+        "1215609664855613451": [100, 60*60*24],
+        "1400062119382089839": [100, 60*60*24],
+        "1577450218017001573": [100, 60*60*24],
+        "1214944850210848788": [90, 60*60*24],
       }
     },
     transfer:{
@@ -309,7 +314,7 @@ and if you can't through Discord, here:
     ],
     format: {
       header:
-        "## :mag: Searching in <:al_logo:1492686347666980944> [AmbleLabs Wiki](https://amblelabs.dev/wiki/):",
+        "## :mag: Searching in <:al_logo:1492686347666980944> [AmbleLabs Wiki](https://wiki.amblelabs.dev?utm_source=peanut-bot):",
       results: '-# Search results for "{0}":',
       page: "\n## {num}. [{title}](<{url}>)",
       text: "> {0}",

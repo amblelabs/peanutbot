@@ -308,7 +308,7 @@ and if you can't through Discord, here:
     index: "/search",
     categories: [
       { name: "Adventures In Time", value: "ait" },
-      { name: "In Brightest Day", value: "ibd" },
+      { name: "In Brightest Day", value: "brightest-day" },
       { name: "Stargate", value: "stargate" },
       { name: "K9", value: "k9" },
     ],
